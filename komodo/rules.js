@@ -16,9 +16,9 @@ export const FORMS = [
 export const form = i => { const f = FORMS[Math.min(i, 5)], x = Math.max(0, i - 5); return x ? { ...f, name: f.name + ' ' + ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][Math.min(9, x)], at: f.at + 6 * x, size: f.size + .06 * x, hp: f.hp * (1 + .22 * x), bite: f.bite * (1 + .25 * x) } : f; };
 // t: the form you need before you can really hunt it. hear: how far it notices you walking. n: how many live on the island, for each form you reach
 export const KINDS = {
-  rat: { name: 'Rat', t: 0, hp: 5, xp: 5, food: 7, walk: .7, run: 4.7, wind: 1.6, hear: 4.2, r: .10, stride: .30, gulp: 1, size: 1.55, cry: 'rat', n: [8, 6, 3, 2, 2, 2] },
-  chick: { name: 'Chick', t: 0, hp: 4, xp: 4, food: 6, walk: .5, run: 3.6, wind: 1.5, hear: 4, r: .10, stride: 1, gulp: 1, size: .5, shape: 'chicken', geo: 'chick', bird: 1, cry: 'chick', mom: 'chicken', herd: 6, n: [4, 3, 2, 1, 0, 0] },
-  chicken: { name: 'Jungle fowl', t: 0, hp: 12, xp: 9, food: 11, walk: .5, run: 5.7, wind: 2.2, hear: 6.5, r: .18, stride: 1, gulp: 1, herd: 7, bird: 1, n: [6, 6, 4, 3, 3, 3] },
+  rat: { name: 'Rat', t: 0, hp: 5, xp: 5, food: 7, walk: .7, run: 4.7, wind: 1.6, hear: 4.2, r: .10, stride: .30, gulp: 1, size: 1.7, cry: 'rat', n: [8, 6, 3, 2, 2, 2] },
+  chick: { name: 'Chick', t: 0, hp: 4, xp: 4, food: 6, walk: .5, run: 3.6, wind: 1.5, hear: 4, r: .10, stride: 1, gulp: 1, size: .68, shape: 'chicken', geo: 'chick', bird: 1, cry: 'chick', mom: 'chicken', herd: 6, n: [4, 3, 2, 1, 0, 0] },
+  chicken: { name: 'Jungle fowl', t: 0, hp: 12, xp: 9, food: 11, walk: .5, run: 5.7, wind: 2.2, hear: 6.5, r: .18, stride: 1, gulp: 1, size: 1.18, herd: 7, bird: 1, n: [6, 6, 4, 3, 3, 3] },
   piglet: { name: 'Piglet', t: 1, hp: 32, xp: 23, food: 19, walk: .7, run: 6.4, wind: 3, hear: 7, r: .25, stride: .4, size: .5, shape: 'boar', cry: 'piglet', mom: 'boar', herd: 6, tint: [1.9, 1.35, 1.0], gz: [.75, .3], n: [1, 6, 4, 3, 2, 2] },
   fawn: { name: 'Fawn', t: 1, hp: 27, xp: 21, food: 18, walk: .8, run: 7.4, wind: 3, hear: 9, r: .22, stride: .55, size: .55, shape: 'deer', geo: 'fawn', cry: 'deer', mom: 'deer', herd: 8, tint: [1.15, 1.0, .85], gz: [1.75, .45], n: [1, 5, 4, 3, 2, 2] },
   deer: { name: 'Deer', t: 2, hp: 62, xp: 46, food: 30, walk: .8, run: 9.8, wind: 4.6, hear: 14, r: .4, stride: 1.0, herd: 9, gz: [1.75, .45], n: [2, 3, 6, 5, 4, 4] },

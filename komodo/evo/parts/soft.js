@@ -69,7 +69,7 @@ function cloth(kind, look) { const fur = kind === 'fur', u = { uS: { value: new 
 
 /* puts a coat on the body, and on every extra neck when it belongs to the head */
 const pool = {}, ID = new T.Matrix4();
-function wear(p, name, make, kind, look, on, drive) { const b = p.b, geo = pool[name + p.tier] ||= make(p.tier), c = cloth(kind, look), u = c.u, s = b.b[on].scale, body = .5 + .5 * Math.cbrt(s.x * s.y * s.z); u.uK.value = mix(.36, 1, p.k) * body; u.uP.value.z = p.c ? look.p[2] : look.C0 ? .55 : 0; if (p.c) u.uC.value.copy(p.c); else if (look.C0) u.uC.value.setRGB(...look.C0);
+function wear(p, name, make, kind, look, on, drive) { const b = p.b, geo = pool[name + p.tier] ||= make(p.tier), c = cloth(kind, look), u = (c.m.userData.mist = b.u.seen, c.u), s = b.b[on].scale, body = .5 + .5 * Math.cbrt(s.x * s.y * s.z); u.uK.value = mix(.36, 1, p.k) * body; u.uP.value.z = p.c ? look.p[2] : look.C0 ? .55 : 0; if (p.c) u.uC.value.copy(p.c); else if (look.C0) u.uC.value.setRGB(...look.C0);
   const put = sk => { const m = new T.SkinnedMesh(geo, c.m); m.customDepthMaterial = c.d; m.castShadow = m.receiveShadow = true; m.boundingSphere = geo.boundingSphere; b.in.add(m); b.limbs.push(m); m.bind(sk, ID); return m; }; const first = put(b.mesh.skeleton);
   let o = 0, wx = 0, wy = 0, wz = 0, twins = 0; const head = on === 'head', live = [0, 0, 0, 0]; // open, sway, back, down
   p.live((t, a, dt = .016) => { if (head && !twins && b.heads9) { twins = 1; napes(b).forEach((n, i) => i ? put(n) : first.bind(n, ID)); } // every head of a hydra wears one

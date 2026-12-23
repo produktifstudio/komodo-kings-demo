@@ -154,7 +154,7 @@ const paint = s => {
     if(vW.w<1.5){vec3 sv=normalize((viewMatrix*vec4(kSun,0.)).xyz);float web=step(.7,vW.w),th=max(dot(-normal,sv),0.),lk=pow(max(dot(-sv,normalize(vViewPosition)),0.),3.);
       reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*kv*mix(vec3(1.,.85,.62)*.14,vec3(1.45,.90,.62)*.32,web)*(th*(.55+1.6*lk)+.10*lk);}`);
 };
-const looks = p => { const m = lit(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .6 }), paint); const u = m.userData.u = { tint: p.b.u.tint, el9: { value: p.c ? new T.Color().copy(p.c) : new T.Color(0, 0, 0) }, on9: { value: p.c ? 1 : 0 }, fold9: { value: 1 } }, old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { Object.assign(s.uniforms, u); old(s, r); }; return m; };
+const looks = p => { const m = lit(new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .6 }), paint); m.userData.mist = p.b.u.seen; const u = m.userData.u = { tint: p.b.u.tint, el9: { value: p.c ? new T.Color().copy(p.c) : new T.Color(0, 0, 0) }, on9: { value: p.c ? 1 : 0 }, fold9: { value: 1 } }, old = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { Object.assign(s.uniforms, u); old(s, r); }; return m; };
 
 /* ---------- on the body ---------- */
 const made = {}, ball = new T.Sphere(V(1, 0, -.4), 3.4);

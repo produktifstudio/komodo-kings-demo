@@ -2,7 +2,7 @@
 import * as T from 'three';
 export const SUN = new T.Vector3(-.70, .345, -.665).normalize();
 const v6 = [[.46, .47, .60], [1.62, .80, .33], [.27, .38, .63], [.80, .56, .46], [.085, .185, .43], [1, .52, .20]].map(q => new T.Vector3(...q));
-export const U = { sky: { value: v6 }, cloud: { value: 1 }, gnd: { value: new T.Vector3(.34, .235, .14) }, time: { value: 0 }, sun: { value: SUN }, farMap: { value: null }, farMat: { value: new T.Matrix4() }, farOn: { value: 0 }, me: { value: new T.Vector4(0, 0, 0, 1) }, wind: { value: 1 }, night: { value: 0 }, fl: { value: [new T.Vector4(), new T.Vector4()] }, flc: { value: [new T.Vector3(), new T.Vector3()] } };
+export const U = { sky: { value: v6 }, cloud: { value: 1 }, gnd: { value: new T.Vector3(.34, .235, .14) }, time: { value: 0 }, sun: { value: SUN }, farMap: { value: null }, farMat: { value: new T.Matrix4() }, farOn: { value: 0 }, me: { value: new T.Vector4(0, 0, 0, 1) }, wind: { value: 1 }, night: { value: 0 }, lens: { value: new T.Vector4(.4, 2, 1.75, 0) }, aim: { value: new T.Vector4(0, 0, -1, 0) }, rock: { value: Array.from({ length: 6 }, () => new T.Vector4(0, -999, 0, 1)) }, rocks: { value: 0 }, fl: { value: [new T.Vector4(), new T.Vector4()] }, flc: { value: [new T.Vector3(), new T.Vector3()] } };
 
 export const SKY = `
   uniform vec3 kS[6];
@@ -34,10 +34,19 @@ const FAR = `
     vec2 sz=vec2(textureSize(farMap,0));vec2 t=p.xy*sz-.5,i=floor(t),f=t-i;float s=0.;
     float a[9];for(int y=0;y<3;y++)for(int x=0;x<3;x++)a[y*3+x]=step(p.z-.0009,texelFetch(farMap,ivec2(i)+ivec2(x,y),0).r);
     vec4 r=vec4(a[0]+a[1]+a[3]+a[4],a[1]+a[2]+a[4]+a[5],a[3]+a[4]+a[6]+a[7],a[4]+a[5]+a[7]+a[8])*.25;return mix(mix(r.x,r.y,f.x),mix(r.z,r.w,f.x),f.y);}`;
+/* what comes too close to the lens fades, see lens.js. The ground and the grass do not */
+const BARE = new Set(['land', 'lawn', 'hills']), PLANT = new Set(['leaf', 'bark', 'bush', 'palm']), soft = (k, mist) => BARE.has(k) ? '' : `
+    if(kLens.w>.5){vec3 p9=-vViewPosition;float l9=length(p9),t9=clamp(dot(p9,kAim.xyz)/dot(kAim.xyz,kAim.xyz),0.,1.),d9=length(p9-kAim.xyz*t9),a9=1.;
+    ${k === 'stone' ? 'a9=vMist*smoothstep(kLens.x*.35,kLens.x,l9);' : PLANT.has(k) ? 'a9=smoothstep(kLens.y*.5,kLens.y,l9);if(kAim.w>0.&&t9>0.&&t9<.999)a9*=smoothstep(.45,1.,d9/(kAim.w*mix(.55,1.,t9)));' : 'a9=smoothstep(kLens.z*.58,kLens.z,l9);'}${mist ? 'a9=min(a9,see9(kMist));' : ''}
+    if(a9<.99&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=a9)discard;}`;
+// how solid an animal is here. s: 1 solid, 0 gone, 1 to 2: a window round you, in what stands between you and the lens
+const HOLE = 'float see9(float s){if(s<=1.||kLens.w<.5)return s;vec3 p=-vViewPosition;float t=clamp(dot(p,kAim.xyz)/dot(kAim.xyz,kAim.xyz),0.,1.),r=kAim.w*1.8*mix(.25,1.,t);return mix(1.,max(smoothstep(.55,1.15,length(p-kAim.xyz*t)/r),smoothstep(.95,1.,t)),s-1.);}';
 export function lit(m, patch, leafy = 0) {
   const old = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => {
-    Object.assign(s.uniforms, { kS: U.sky, kSun: U.sun, farMap: U.farMap, farMat: U.farMat, farOn: U.farOn, kTime: U.time, kMe: U.me, kFl: U.fl, kFc: U.flc });
+    Object.assign(s.uniforms, { kS: U.sky, kSun: U.sun, farMap: U.farMap, farMat: U.farMat, farOn: U.farOn, kTime: U.time, kMe: U.me, kFl: U.fl, kFc: U.flc, kLens: U.lens, kAim: U.aim, kRock: U.rock, kRocks: U.rocks, ...(m.userData.mist ? { kMist: m.userData.mist } : {}) }); // userData.mist: a number of its own, 1 solid to 0 gone
+    s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + soft(m.userData.key, m.userData.mist)).replace('#include <common>', '#include <common>\nuniform vec4 kLens,kAim;' + (m.userData.mist ? 'uniform float kMist;' : '') + (BARE.has(m.userData.key) || PLANT.has(m.userData.key) || m.userData.key === 'stone' ? '' : HOLE) + (m.userData.key === 'stone' ? 'varying float vMist;' : ''));
+    if (m.userData.key === 'stone') s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec4 kRock[6];uniform int kRocks;varying float vMist;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMist=1.;for(int i=0;i<kRocks;i++)if(distance(instanceMatrix[3].xyz,kRock[i].xyz)<.02)vMist=kRock[i].w;'); // one boulder out of many, known by where it stands
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       if(kFl[0].w+kFl[1].w>0.){vec3 pw=cameraPosition+transpose(mat3(viewMatrix))*(-vViewPosition);for(int i=0;i<2;i++)if(kFl[i].w>0.){vec3 d=kFl[i].xyz-pw;float l2=dot(d,d);if(l2<300.){float w=max(dot(normal,normalize((viewMatrix*vec4(d,0.)).xyz)),0.)*.75+.25;reflectedLight.directDiffuse+=kFc[i]*diffuseColor.rgb*w*kFl[i].w/(1.2+l2)*(1.-l2/300.);}}}`);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_pars_begin>', FAR + '\n#include <lights_pars_begin>');
@@ -46,7 +55,7 @@ export function lit(m, patch, leafy = 0) {
         reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.15,1.05,.55)*th*${leafy.toFixed(2)}; }`);
     if (patch) patch(s, r);
   };
-  m.customProgramCacheKey = () => (patch ? patch.toString() : '') + leafy + (m.userData.key || '');
+  m.customProgramCacheKey = () => (patch ? patch.toString() : '') + leafy + (m.userData.key || '') + (m.userData.mist ? '~' : '');
   return m;
 }
 
@@ -124,7 +133,7 @@ export class Engine {
   }
   run(m, out) { quad.material = m; this.R.setRenderTarget(out); this.R.render(qs, qc); }
   render() {
-    const { R, scene, cam, t, p } = this; R.info.reset(); R.setRenderTarget(t.main); R.clear(); R.render(scene, cam); R.shadowMap.autoUpdate = false;
+    const { R, scene, cam, t, p } = this; R.info.reset(); R.setRenderTarget(t.main); R.clear(); U.lens.value.w = this.fx.lens || 0; R.render(scene, cam); U.lens.value.w = 0; R.shadowMap.autoUpdate = false;
     this.ip.value.copy(cam.projectionMatrixInverse); this.pr.value.copy(cam.projectionMatrix); const dep = t.main.depthTexture;
     p.ao.uniforms.dep.value = dep; this.run(p.ao, t.ao); const B = p.blur.uniforms; B.t.value = t.ao.texture; B.dir.value.set(1.3 / t.ao.width, 0); this.run(p.blur, t.ao2); B.t.value = t.ao2.texture; B.dir.value.set(0, 1.3 / t.ao.height); this.run(p.blur, t.ao);
     const D = p.down.uniforms; let src = t.main; t.b.forEach((x, i) => { D.t.value = src.texture; D.px.value.set(1 / src.width, 1 / src.height); D.first.value = i ? 0 : 1; this.run(p.down, x); src = x; });
